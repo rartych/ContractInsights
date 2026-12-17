@@ -1,1 +1,1 @@
-Here you can add your definitions and delete this README.MD file
+This directory contains the ContractInsights OpenAPI definition.
