@@ -20,11 +20,13 @@ info:
 
     ## Outputs
 
-    The response contains `contractType`, `category`, `multisim`, optional `isPrimaryDevice`, and `contractRestrictions`.
+    The response contains `contractType`, `lineType`, `isPrimaryLine`, `multiSimStatus`, `isPrimaryDevice`, and `contractRestrictions`.
 
-    `contractType` is `PAYG`, `PAYM`, `Business`, or `UNAVAILABLE`. `category` describes the contract/account line structure and is `SINGLE_LINE`, `MULTI_LINE`, or `UNAVAILABLE`. `multisim` describes SIMs associated with the identified device and is `MULTISIM`, `SINGLE_SIM`, or `UNAVAILABLE`. `category` and `multisim` are independent fields; no cross-field combination is implied.
+    `contractType` is `PAYG`, `PAYM`, `Business`, or `UNAVAILABLE`. `lineType` describes the contract/account line structure and is `SINGLE_LINE`, `MULTI_LINE`, or `UNAVAILABLE`. `multiSimStatus` describes SIMs associated with the identified device and is `MULTISIM`, `SINGLE_SIM`, or `UNAVAILABLE`. `lineType` and `multiSimStatus` are independent fields; no cross-field combination is implied.
 
-    `isPrimaryDevice` MUST be present only when `multisim` is `MULTISIM` and MUST be omitted otherwise.
+    `isPrimaryLine` identifies whether the identified subscription is the primary line in a multi-line contract. It MUST be present only when `lineType` is `MULTI_LINE` and MUST be omitted for `SINGLE_LINE` or `UNAVAILABLE`.
+
+    `isPrimaryDevice` identifies whether the identified device is primary in a multi-SIM arrangement. It MUST be present only when `multiSimStatus` is `MULTISIM` and MUST be omitted for `SINGLE_SIM` or `UNAVAILABLE`.
 
     `contractRestrictions` is an array of concrete restrictions. It may be empty when no listed restriction applies, or contain only `UNAVAILABLE` when restriction data could not be determined. `UNAVAILABLE` MUST NOT be combined with a concrete restriction. Concrete values mean: `DATA_ONLY` (data service only), `ROUTER_NOT_ALLOWED` (router use prohibited), `TETHERING_NOT_ALLOWED` (tethering prohibited), `TETHERING_CAP` (tethering limited), `GEO_LOCKED` (service geographically limited), `RESOLUTION_CAPPED` (media/content resolution limited), and `SERVICE_TIER_RESTRICTED` (features or entitlements vary by service tier).
 
@@ -137,14 +139,15 @@ paths:
                 SINGLE_SIM:
                   value:
                     contractType: PAYM
-                    category: SINGLE_LINE
-                    multisim: SINGLE_SIM
+                    lineType: SINGLE_LINE
+                    multiSimStatus: SINGLE_SIM
                     contractRestrictions: []
                 MULTISIM:
                   value:
                     contractType: Business
-                    category: MULTI_LINE
-                    multisim: MULTISIM
+                    lineType: MULTI_LINE
+                    isPrimaryLine: true
+                    multiSimStatus: MULTISIM
                     isPrimaryDevice: true
                     contractRestrictions:
                       - DATA_ONLY
@@ -152,29 +155,31 @@ paths:
                 MULTI_LINE_SINGLE_SIM:
                   value:
                     contractType: Business
-                    category: MULTI_LINE
-                    multisim: SINGLE_SIM
+                    lineType: MULTI_LINE
+                    isPrimaryLine: true
+                    multiSimStatus: SINGLE_SIM
                     contractRestrictions: []
                 UNAVAILABLE:
                   value:
                     contractType: UNAVAILABLE
-                    category: UNAVAILABLE
-                    multisim: UNAVAILABLE
+                    lineType: UNAVAILABLE
+                    multiSimStatus: UNAVAILABLE
                     contractRestrictions:
                       - UNAVAILABLE
                 CONCRETE_RESTRICTIONS:
                   value:
                     contractType: PAYM
-                    category: SINGLE_LINE
-                    multisim: SINGLE_SIM
+                    lineType: SINGLE_LINE
+                    multiSimStatus: SINGLE_SIM
                     contractRestrictions:
                       - DATA_ONLY
                       - ROUTER_NOT_ALLOWED
                 TETHERING_AND_GEO_RESTRICTIONS:
                   value:
                     contractType: PAYM
-                    category: MULTI_LINE
-                    multisim: MULTISIM
+                    lineType: MULTI_LINE
+                    isPrimaryLine: false
+                    multiSimStatus: MULTISIM
                     isPrimaryDevice: false
                     contractRestrictions:
                       - TETHERING_NOT_ALLOWED
@@ -206,31 +211,36 @@ components:
       type: object
       additionalProperties: false
       description: |
-        Contract insights for the identified device. `isPrimaryDevice` MUST be
-        present when `multisim` is `MULTISIM` and MUST be omitted otherwise.
+        Contract insights for the identified device. `isPrimaryLine` MUST be
+        present when `lineType` is `MULTI_LINE` and MUST be omitted otherwise.
+        `isPrimaryDevice` MUST be present when `multiSimStatus` is `MULTISIM`
+        and MUST be omitted otherwise.
         `UNAVAILABLE` in contractRestrictions is exclusive and MUST NOT be
         combined with concrete restriction values.
       required:
         - contractType
-        - category
-        - multisim
+        - lineType
+        - multiSimStatus
         - contractRestrictions
       properties:
         contractType:
           type: string
           enum: [PAYG, PAYM, Business, UNAVAILABLE]
           description: Type of contract associated with the device.
-        category:
+        lineType:
           type: string
           enum: [SINGLE_LINE, MULTI_LINE, UNAVAILABLE]
-          description: Contract line category.
-        multisim:
+          description: Contract or account line structure.
+        isPrimaryLine:
+          type: boolean
+          description: Whether this subscription is the primary line; present only when lineType is MULTI_LINE.
+        multiSimStatus:
           type: string
           enum: [MULTISIM, SINGLE_SIM, UNAVAILABLE]
-          description: Multi-SIM status for the device.
+          description: Multi-SIM status for the identified device.
         isPrimaryDevice:
           type: boolean
-          description: Whether this device is the primary device for a multi-SIM contract; omitted unless multisim is MULTISIM.
+          description: Whether this device is the primary device for a multi-SIM contract; present only when multiSimStatus is MULTISIM.
         contractRestrictions:
           type: array
           minItems: 0
